@@ -3,7 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Uber Tracker Cancún</title>
+    
+    <!-- Iconos y Manifiesto -->
+    <link rel="manifest" id="manifest-link">
+    <link id="favicon" rel="icon" type="image/svg+xml">
+    <link id="apple-icon" rel="apple-touch-icon">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
@@ -15,6 +25,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
             background-color: #f3f4f6; 
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
         .card { background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
         .btn-primary { background-color: var(--uber-black); color: white; transition: all 0.2s; }
@@ -35,13 +46,38 @@
             backdrop-filter: blur(4px);
         }
         #detailModal.active { display: flex; align-items: center; justify-content: center; }
+
+        #pwa-install-banner {
+            display: none;
+            position: fixed;
+            bottom: 85px;
+            left: 10px;
+            right: 10px;
+            background: #276ef1;
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
     </style>
 </head>
 <body class="pb-24">
 
+    <!-- PWA Install Prompt -->
+    <div id="pwa-install-banner" class="flex justify-between items-center">
+        <span class="text-sm font-bold">Instala la App para uso offline</span>
+        <button id="install-button" class="bg-white text-blue-600 px-3 py-1 rounded-full text-xs font-black uppercase">Instalar</button>
+    </div>
+
     <!-- Header -->
     <header class="bg-black text-white p-4 sticky top-0 z-50 flex justify-between items-center shadow-md">
-        <h1 class="text-xl font-bold">Uber Pro <span class="text-blue-400 text-sm">Cancún</span></h1>
+        <div class="flex items-center gap-3">
+            <div id="headerLogo" class="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                <span class="text-black font-black text-xl">U</span>
+            </div>
+            <h1 class="text-xl font-bold">Uber Pro <span class="text-blue-400 text-sm">Cancún</span></h1>
+        </div>
         <div id="statusIndicator" class="h-3 w-3 rounded-full bg-green-500"></div>
     </header>
 
@@ -99,7 +135,7 @@
     <!-- CONTENEDOR DE VISTAS -->
     <main class="max-w-md mx-auto p-4">
         
-        <!-- VISTA 1: DASHBOARD -->
+        <!-- DASHBOARD -->
         <section id="view-dashboard" class="view active space-y-4">
             <div class="card p-6 text-center">
                 <h2 class="text-gray-500 text-xs uppercase tracking-wider font-bold">Ganancia Neta Actual</h2>
@@ -170,21 +206,46 @@
             </div>
         </section>
 
-        <!-- VISTA 2: REPORTES -->
+        <!-- REPORTES -->
         <section id="view-reports" class="view space-y-4">
             <h2 class="text-xl font-bold text-gray-800">Análisis Mensual</h2>
             
-            <div class="card p-6 border-t-4 border-green-500">
-                <p class="text-sm text-gray-500 font-medium uppercase tracking-tight">Proyección al final del mes</p>
+            <!-- Proyección Principal -->
+            <div class="card p-6 border-t-4 border-green-500 bg-gradient-to-br from-white to-green-50">
+                <p class="text-xs text-gray-500 font-black uppercase tracking-widest">Meta Final del Mes</p>
                 <div id="projectedProfit" class="text-4xl font-black text-green-600 my-2">$0.00</div>
-                <p class="text-xs text-gray-400 leading-relaxed">
-                    Basado en <span id="daysCounted" class="font-bold text-gray-700">0</span> días registrados.
-                </p>
+                <div class="flex justify-between items-center text-xs text-gray-500">
+                    <span>Basado en <span id="daysCounted" class="font-bold text-gray-700">0</span> días</span>
+                    <span>Meta: <span id="metaTargetText" class="font-bold"></span></span>
+                </div>
+            </div>
+
+            <!-- Resumen de Ingresos App -->
+            <div class="card p-5 space-y-3">
+                <h3 class="text-sm font-black text-gray-700 uppercase border-b pb-2 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                    Ingresos Netos Aplicación
+                </h3>
+                <div class="grid grid-cols-1 gap-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-500">Total Bruto App</span>
+                        <span id="repTotalAppBruto" class="font-bold text-gray-700">$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-sm text-red-500">
+                        <span class="text-gray-500">Impuestos SAT (10.1%)</span>
+                        <span id="repTotalTax" class="font-bold">-$0.00</span>
+                    </div>
+                    <div class="bg-blue-50 p-3 rounded-lg flex justify-between items-center mt-1">
+                        <span class="text-xs font-black text-blue-700 uppercase">Neto en Banco</span>
+                        <span id="repTotalAppNeto" class="text-lg font-black text-blue-800">$0.00</span>
+                    </div>
+                    <p class="text-[10px] text-gray-400 italic">*Antes de gasolina, renta y propinas en efectivo.</p>
+                </div>
             </div>
 
             <div class="grid grid-cols-2 gap-4">
                 <div class="card p-4 border-b-4 border-green-400">
-                    <p class="text-[10px] text-gray-400 font-bold uppercase">Promedio Diario</p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">Libre Diario</p>
                     <p id="avgDailyNet" class="text-lg font-black text-gray-800">$0.00</p>
                 </div>
                 <div class="card p-4 border-b-4 border-blue-400">
@@ -194,22 +255,22 @@
             </div>
 
             <div class="card p-6">
-                <h3 class="font-bold mb-4 text-gray-700">Calidad de Jornadas</h3>
+                <h3 class="font-bold mb-4 text-gray-700">Rendimiento de Días</h3>
                 <div class="flex items-center justify-between mb-6">
                     <div class="text-center flex-1">
                         <div id="goodDaysCount" class="text-2xl font-black text-green-500">0</div>
-                        <div class="text-[10px] uppercase font-bold text-gray-400">Días Buenos</div>
+                        <div class="text-[10px] uppercase font-bold text-gray-400">Días sobre promedio</div>
                     </div>
                     <div class="h-10 w-px bg-gray-200 mx-4"></div>
                     <div class="text-center flex-1">
                         <div id="badDaysCount" class="text-2xl font-black text-red-400">0</div>
-                        <div class="text-[10px] uppercase font-bold text-gray-400">Días Bajos</div>
+                        <div class="text-[10px] uppercase font-bold text-gray-400">Días bajo promedio</div>
                     </div>
                 </div>
                 <div class="space-y-4">
                     <div>
                         <div class="flex justify-between text-xs mb-1 uppercase font-bold">
-                            <span>Gasolina / Ingresos</span>
+                            <span>Eficiencia de Gasolina</span>
                             <span id="gasRatioText">0%</span>
                         </div>
                         <div class="w-full bg-gray-100 rounded-full h-2">
@@ -220,7 +281,7 @@
             </div>
         </section>
 
-        <!-- VISTA 3: AJUSTES -->
+        <!-- AJUSTES -->
         <section id="view-settings" class="view space-y-4">
             <h2 class="text-xl font-bold text-gray-800">Ajustes y Respaldo</h2>
             <div class="card p-6 space-y-4">
@@ -235,7 +296,6 @@
                 <button onclick="saveSettings()" class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold">Guardar Cambios</button>
             </div>
 
-            <!-- Exportar / Importar -->
             <div class="card p-6 space-y-4">
                 <h3 class="font-bold text-gray-700">Respaldo de Historial</h3>
                 <div class="grid grid-cols-2 gap-3">
@@ -267,56 +327,85 @@
             <span>Reportes</span>
         </div>
         <div onclick="showView('settings')" id="nav-settings" class="nav-item flex flex-col items-center">
-            <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+            <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
             <span>Ajustes</span>
         </div>
     </nav>
 
     <script>
-        // ESTADO GLOBAL
-        let settings = JSON.parse(localStorage.getItem('uber_settings')) || {
-            goal: 20000,
-            rent: 3500
-        };
+        // --- LÓGICA DE ICONOS DINÁMICOS ---
+        const svgIcon = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="100" fill="black"/>
+            <path d="M150 150 v150 c0 50 40 90 106 90 s106 -40 106 -90 v-150 h-50 v150 c0 25 -20 45 -56 45 s-56 -20 -56 -45 v-150 z" fill="white"/>
+        </svg>`;
+        const iconBlob = new Blob([svgIcon], {type: 'image/svg+xml'});
+        const iconUrl = URL.createObjectURL(iconBlob);
         
-        const TAX_RATE = 0.101; 
-        const WORK_DAYS_PER_MONTH = 26; 
+        document.getElementById('favicon').href = iconUrl;
+        document.getElementById('apple-icon').href = iconUrl;
 
-        let records = JSON.parse(localStorage.getItem('uber_records')) || [];
+        // --- LÓGICA PWA ---
+        try {
+            const manifest = {
+                "name": "Uber Pro Cancún",
+                "short_name": "UberPro",
+                "start_url": ".",
+                "display": "standalone",
+                "background_color": "#000000",
+                "theme_color": "#000000",
+                "icons": [
+                    {
+                        "src": iconUrl,
+                        "sizes": "any",
+                        "type": "image/svg+xml",
+                        "purpose": "any maskable"
+                    }
+                ]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+            document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+        } catch(e) { console.warn("Error manifest"); }
 
-        // Inicializar Fecha por Default (Hoy)
-        function setDefaultDate() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            document.getElementById('recordDate').value = `${year}-${month}-${day}`;
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            window.addEventListener('load', () => {
+                const swCode = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));`;
+                try {
+                    const swUrl = URL.createObjectURL(new Blob([swCode], {type: 'text/javascript'}));
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                } catch(e) {}
+            });
         }
 
-        // NAVEGACIÓN
+        // --- APP LOGIC ---
+        let settings = JSON.parse(localStorage.getItem('uber_settings')) || { goal: 20000, rent: 3500 };
+        const TAX_RATE = 0.101; 
+        const WORK_DAYS_PER_MONTH = 26; 
+        let records = JSON.parse(localStorage.getItem('uber_records')) || [];
+
+        function setDefaultDate() {
+            const now = new Date();
+            document.getElementById('recordDate').value = now.toISOString().split('T')[0];
+        }
+
         function showView(viewId) {
             document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-            
             document.getElementById(`view-${viewId}`).classList.add('active');
             document.getElementById(`nav-${viewId}`).classList.add('active');
-            
             if(viewId === 'reports') updateReports();
         }
 
-        // MANEJO DE AJUSTES
         function saveSettings() {
             settings.goal = parseFloat(document.getElementById('settingGoal').value) || 20000;
             settings.rent = parseFloat(document.getElementById('settingRent').value) || 3500;
             localStorage.setItem('uber_settings', JSON.stringify(settings));
             updateUI();
-            alert('Ajustes actualizados');
+            alert('Ajustes guardados');
         }
 
-        // LÓGICA DE REGISTRO
         document.getElementById('entryForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            
             const rawDate = document.getElementById('recordDate').value;
             const appIncome = parseFloat(document.getElementById('appIncome').value);
             const hours = parseFloat(document.getElementById('hours').value);
@@ -324,77 +413,59 @@
             const extra = parseFloat(document.getElementById('extraIncome').value);
             const editIndex = parseInt(document.getElementById('editIndex').value);
             
-            // Formatear fecha para mostrar (DD/Mes)
             const dateObj = new Date(rawDate + 'T12:00:00');
-            const displayDate = dateObj.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
-
             const dailyRentShare = settings.rent / 6;
-            const netIncome = (appIncome * (1 - TAX_RATE)) + extra - gasCost - dailyRentShare;
+            const netDigital = appIncome * (1 - TAX_RATE);
+            const netIncome = netDigital + extra - gasCost - dailyRentShare;
 
             const recordData = {
-                rawDate, // Guardamos la fecha ISO para edición
-                date: displayDate,
-                appIncome,
-                hours,
-                gasCost,
-                extra,
-                netIncome,
+                rawDate,
+                date: dateObj.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }),
+                appIncome, hours, gasCost, extra, netIncome,
                 tax: appIncome * TAX_RATE,
                 rentShare: dailyRentShare,
                 timestamp: editIndex >= 0 ? records[editIndex].timestamp : dateObj.getTime()
             };
 
-            if (editIndex >= 0) {
-                records[editIndex] = recordData;
-            } else {
-                records.push(recordData);
-                // Ordenar por fecha cronológica
-                records.sort((a, b) => new Date(a.rawDate) - new Date(b.rawDate));
-            }
-
+            if (editIndex >= 0) records[editIndex] = recordData;
+            else records.push(recordData);
+            
+            records.sort((a, b) => new Date(a.rawDate) - new Date(b.rawDate));
             localStorage.setItem('uber_records', JSON.stringify(records));
             cancelEdit(); 
             updateUI();
         });
 
-        // DETALLES MODAL
         function showDetail(index) {
             const r = records[index];
             const eff = r.hours > 0 ? (r.appIncome / r.hours) : 0;
-            
             document.getElementById('modalDate').textContent = `Día: ${r.date}`;
             document.getElementById('detAppIncome').textContent = formatCurrency(r.appIncome);
             document.getElementById('detTax').textContent = `-${formatCurrency(r.tax)}`;
             document.getElementById('detExtra').textContent = formatCurrency(r.extra);
             document.getElementById('detGas').textContent = `-${formatCurrency(r.gasCost)}`;
-            document.getElementById('detRent').textContent = `-${formatCurrency(r.rentShare || (settings.rent / 6))}`;
+            document.getElementById('detRent').textContent = `-${formatCurrency(r.rentShare)}`;
             document.getElementById('detNet').textContent = formatCurrency(r.netIncome);
             document.getElementById('detHours').textContent = `${r.hours}h`;
             document.getElementById('detEfficiency').textContent = `${formatCurrency(eff)}/h`;
-            
             document.getElementById('detailModal').classList.add('active');
         }
 
-        function closeDetail() {
-            document.getElementById('detailModal').classList.remove('active');
-        }
+        function closeDetail() { document.getElementById('detailModal').classList.remove('active'); }
 
-        // EDICIÓN Y ELIMINACIÓN
         function editRecord(index) {
             const r = records[index];
-            document.getElementById('recordDate').value = r.rawDate || '';
+            document.getElementById('recordDate').value = r.rawDate;
             document.getElementById('appIncome').value = r.appIncome;
             document.getElementById('hours').value = r.hours;
             document.getElementById('gasCost').value = r.gasCost;
             document.getElementById('extraIncome').value = r.extra;
             document.getElementById('editIndex').value = index;
-            
             document.getElementById('formContainer').classList.add('edit-mode');
             document.getElementById('formTitle').textContent = "Editar Registro";
             document.getElementById('submitBtn').textContent = "Actualizar Datos";
             document.getElementById('editBadge').classList.remove('hidden');
             document.getElementById('cancelEditBtn').classList.remove('hidden');
-            
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -410,47 +481,13 @@
         }
 
         function deleteRecord(index) {
-            if(confirm('¿Borrar este día del historial?')) {
+            if(confirm('¿Borrar este día?')) {
                 records.splice(index, 1);
                 localStorage.setItem('uber_records', JSON.stringify(records));
                 updateUI();
-                if(document.getElementById('editIndex').value == index) cancelEdit();
             }
         }
 
-        // EXPORTAR / IMPORTAR JSON
-        function exportData() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(records));
-            const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", dataStr);
-            downloadAnchorNode.setAttribute("download", "uber_historial_" + new Date().toISOString().slice(0,10) + ".json");
-            document.body.appendChild(downloadAnchorNode);
-            downloadAnchorNode.click();
-            downloadAnchorNode.remove();
-        }
-
-        function importData(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (Array.isArray(imported)) {
-                        records = imported;
-                        localStorage.setItem('uber_records', JSON.stringify(records));
-                        updateUI();
-                        alert('Historial cargado con éxito');
-                    }
-                } catch (err) {
-                    alert('Error al leer el archivo JSON');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        // ACTUALIZAR UI PRINCIPAL
         function updateUI() {
             const totalNet = records.reduce((sum, r) => sum + r.netIncome, 0);
             const totalGas = records.reduce((sum, r) => sum + r.gasCost, 0);
@@ -459,7 +496,6 @@
 
             document.getElementById('totalProfit').textContent = formatCurrency(totalNet);
             document.getElementById('totalGas').textContent = formatCurrency(totalGas);
-            
             const avgHour = totalHours > 0 ? (totalBruto / totalHours) : 0;
             document.getElementById('avgHourly').textContent = `${formatCurrency(avgHour)}/h`;
 
@@ -472,92 +508,59 @@
             if (records.length === 0) {
                 list.innerHTML = `<p class="text-center text-gray-400 text-sm py-4">No hay registros</p>`;
             } else {
-                // Mostrar historial invertido (más reciente primero)
                 const sortedIndices = records.map((_, i) => i).sort((a,b) => new Date(records[b].rawDate) - new Date(records[a].rawDate));
-                
                 list.innerHTML = sortedIndices.map(originalIdx => {
                     const r = records[originalIdx];
                     return `
-                    <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg border-l-4 ${r.netIncome > 0 ? 'border-green-500' : 'border-red-500'} active:bg-gray-100 transition-colors" onclick="showDetail(${originalIdx})">
+                    <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg border-l-4 ${r.netIncome > 0 ? 'border-green-500' : 'border-red-500'}" onclick="showDetail(${originalIdx})">
                         <div class="flex-1">
-                            <div class="flex items-center gap-2">
-                                <p class="text-[10px] font-bold text-gray-400 uppercase">${r.date}</p>
-                            </div>
+                            <p class="text-[10px] font-bold text-gray-400 uppercase">${r.date}</p>
                             <p class="text-sm font-bold text-gray-800">${r.hours}h • Ver detalles</p>
-                            <p class="text-xs font-black ${r.netIncome > 0 ? 'text-green-600' : 'text-red-600'}">
-                                ${r.netIncome > 0 ? '+' : ''}${formatCurrency(r.netIncome)}
-                            </p>
+                            <p class="text-xs font-black ${r.netIncome > 0 ? 'text-green-600' : 'text-red-600'}">${formatCurrency(r.netIncome)}</p>
                         </div>
                         <div class="flex gap-2 ml-4" onclick="event.stopPropagation()">
-                            <button onclick="editRecord(${originalIdx})" class="p-2 bg-blue-50 text-blue-600 rounded-lg">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            </button>
-                            <button onclick="deleteRecord(${originalIdx})" class="p-2 bg-red-50 text-red-600 rounded-lg">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            </button>
+                            <button onclick="editRecord(${originalIdx})" class="p-2 bg-blue-50 text-blue-600 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                            <button onclick="deleteRecord(${originalIdx})" class="p-2 bg-red-50 text-red-600 rounded-lg"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                         </div>
-                    </div>
-                `;}).join('');
+                    </div>`;
+                }).join('');
             }
-
-            document.getElementById('settingGoal').value = settings.goal;
-            document.getElementById('settingRent').value = settings.rent;
         }
 
         function updateReports() {
-            if(records.length === 0) {
-                document.getElementById('projectedProfit').textContent = "$0.00";
-                document.getElementById('daysCounted').textContent = "0";
-                document.getElementById('avgDailyNet').textContent = "$0.00";
-                document.getElementById('avgHourlyReport').textContent = "$0.00";
-                document.getElementById('goodDaysCount').textContent = "0";
-                document.getElementById('badDaysCount').textContent = "0";
-                return;
-            }
-
+            if(records.length === 0) return;
             const totalNet = records.reduce((sum, r) => sum + r.netIncome, 0);
-            const totalBruto = records.reduce((sum, r) => sum + r.appIncome, 0);
+            const totalBrutoApp = records.reduce((sum, r) => sum + r.appIncome, 0);
+            const totalTax = records.reduce((sum, r) => sum + r.tax, 0);
             const totalGas = records.reduce((sum, r) => sum + r.gasCost, 0);
             const totalHours = records.reduce((sum, r) => sum + r.hours, 0);
-            
             const avgDailyNet = totalNet / records.length;
-            const avgHourlyBruto = totalBruto / totalHours;
             const projection = avgDailyNet * WORK_DAYS_PER_MONTH;
-
-            const goodDays = records.filter(r => r.netIncome >= avgDailyNet).length;
-            const badDays = records.length - goodDays;
 
             document.getElementById('projectedProfit').textContent = formatCurrency(projection);
             document.getElementById('daysCounted').textContent = records.length;
+            document.getElementById('metaTargetText').textContent = formatCurrency(settings.goal);
+            document.getElementById('repTotalAppBruto').textContent = formatCurrency(totalBrutoApp);
+            document.getElementById('repTotalTax').textContent = `-${formatCurrency(totalTax)}`;
+            document.getElementById('repTotalAppNeto').textContent = formatCurrency(totalBrutoApp - totalTax);
             document.getElementById('avgDailyNet').textContent = formatCurrency(avgDailyNet);
-            document.getElementById('avgHourlyReport').textContent = formatCurrency(avgHourlyBruto) + "/h";
-            document.getElementById('goodDaysCount').textContent = goodDays;
-            document.getElementById('badDaysCount').textContent = badDays;
+            document.getElementById('avgHourlyReport').textContent = formatCurrency(totalBrutoApp / totalHours) + "/h";
             
-            const gasRatio = totalBruto > 0 ? (totalGas / totalBruto) * 100 : 0;
+            const gasRatio = totalBrutoApp > 0 ? (totalGas / totalBrutoApp) * 100 : 0;
             document.getElementById('gasRatioText').textContent = `${gasRatio.toFixed(1)}%`;
             document.getElementById('gasRatioBar').style.width = `${Math.min(gasRatio, 100)}%`;
         }
 
-        function formatCurrency(val) {
-            return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(val);
+        function formatCurrency(v) { return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(v); }
+        function resetData() { if(confirm('¿Borrar todo?')) { records = []; localStorage.removeItem('uber_records'); updateUI(); showView('dashboard'); } }
+        function exportData() { window.open("data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(records))); }
+        function importData(e) {
+            const reader = new FileReader();
+            reader.onload = (ev) => { records = JSON.parse(ev.target.result); localStorage.setItem('uber_records', JSON.stringify(records)); updateUI(); };
+            reader.readAsText(e.target.files[0]);
         }
 
-        function resetData() {
-            if(confirm('¿ESTÁS ABSOLUTAMENTE SEGURO? Esta acción no se puede deshacer y borrará todo el historial.')) {
-                records = [];
-                localStorage.removeItem('uber_records');
-                updateUI();
-                cancelEdit();
-                showView('dashboard');
-                alert('Historial borrado por completo');
-            }
-        }
-
-        window.onload = () => {
-            setDefaultDate();
-            updateUI();
-        };
+        window.onload = () => { setDefaultDate(); updateUI(); };
     </script>
 </body>
 </html>
